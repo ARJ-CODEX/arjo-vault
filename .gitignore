@@ -1,0 +1,5 @@
+node_modules/
+dist/
+*.arjvault
+*.log
+.DS_Store

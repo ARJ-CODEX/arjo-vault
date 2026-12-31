@@ -1,0 +1,84 @@
+{
+  "author": "A.R.J",
+  "build": {
+    "afterPack": "scripts/after-pack.js",
+    "appId": "com.arj.arjovault",
+    "asar": true,
+    "deb": {
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libdrm2",
+        "libgbm1",
+        "libasound2"
+      ]
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "vault.js",
+      "index.html",
+      "style.css",
+      "app.js",
+      "guide.js",
+      "icon-192.png",
+      "icon-512.png",
+      "arj-home.webp",
+      "arj-donate.webp",
+      "LICENSE",
+      "GUIDE.md"
+    ],
+    "linux": {
+      "artifactName": "ARJO-Vault-${version}-linux-${arch}.${ext}",
+      "category": "Utility",
+      "description": "ARJO Vault: encrypted file vault for Linux with AES-256-GCM, scrypt key derivation, versioning, integrity checks, auto-lock, and encrypted backups. https://github.com/ARJ-CODEX",
+      "desktop": {
+        "entry": {
+          "Categories": "Utility;Security;",
+          "Comment": "Encrypted file vault",
+          "Keywords": "vault;encryption;password;files;security;",
+          "Name": "ARJO Vault",
+          "StartupWMClass": "ARJO Vault"
+        }
+      },
+      "icon": "icon-512.png",
+      "maintainer": "A.R.J <ARJ-CODEX@users.noreply.github.com>",
+      "synopsis": "Encrypted file vault for Linux.",
+      "target": [
+        "AppImage",
+        "deb"
+      ]
+    },
+    "productName": "ARJO Vault"
+  },
+  "description": "ARJO Vault: encrypted file vault for Linux. AES-256-GCM container with scrypt key derivation, versioning, integrity checks, auto-lock, and encrypted backups.",
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.0.0"
+  },
+  "homepage": "https://arj-apps.pages.dev",
+  "license": "SEE LICENSE IN LICENSE",
+  "main": "main.js",
+  "name": "arjo-vault",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ARJ-CODEX"
+  },
+  "scripts": {
+    "dist:linux": "umask 022 && electron-builder --linux AppImage deb --x64",
+    "icon": "python3 tools/make-icon.py",
+    "smoke": "ARJO_VAULT_SMOKE=1 electron .",
+    "start": "electron .",
+    "test": "node --test tests/*.test.js"
+  },
+  "version": "1.0.0"
+}

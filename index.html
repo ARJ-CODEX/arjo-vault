@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>ARJO Vault</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <button id="menu-btn" class="icon-btn" aria-label="Open menu" aria-expanded="false">&#9776;</button>
+  <div class="brand">
+    <img src="icon-192.png" alt="" class="brand-icon">
+    <div class="brand-text">
+      <h1>ARJO Vault</h1>
+      <p>Encrypted file vault &middot; AES-256-GCM</p>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <span id="lock-state" class="lock-state">Locked</span>
+    <button id="guide-btn" class="btn btn-ghost">Guide</button>
+    <button id="lock-btn" class="btn btn-gold" hidden>Lock now</button>
+  </div>
+</header>
+
+<aside id="drawer" class="drawer" aria-label="Menu" hidden>
+  <div class="drawer-head">
+    <h2>Menu</h2>
+    <button id="drawer-close" class="icon-btn" aria-label="Close menu">&times;</button>
+  </div>
+  <nav class="drawer-nav">
+    <button class="drawer-item" data-action="guide">User guide</button>
+    <button class="drawer-item" data-action="integrity">Integrity check</button>
+    <button class="drawer-item" data-action="export">Export encrypted backup</button>
+    <button class="drawer-item" data-action="change-password">Change password</button>
+    <button class="drawer-item" data-action="wipe">Securely wipe a file</button>
+    <button class="drawer-item" data-action="lock">Lock vault</button>
+  </nav>
+  <div class="drawer-foot">
+    <nav class="arj-links" aria-label="A.R.J links">
+      <a href="https://github.com/ARJ-CODEX" target="_blank" rel="noopener noreferrer" aria-label="A.R.J on GitHub" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
+      <a href="https://arj-apps.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="A.R.J apps" title="A.R.J apps"><img src="arj-home.webp" alt=""></a>
+      <a href="https://arj-donate.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="Support A.R.J" title="Support A.R.J"><img src="arj-donate.webp" alt=""></a>
+    </nav>
+    <p class="arj-copy">&copy; A.R.J</p>
+  </div>
+</aside>
+<div id="drawer-scrim" class="scrim" hidden></div>
+
+<main id="main">
+  <p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
+
+  <section id="locked-view" class="panel locked-panel">
+    <h2>Your files, sealed.</h2>
+    <p class="lede">Create a new encrypted vault or open an existing <code>.arjvault</code> container.
+      Files inside are encrypted with AES-256-GCM; the key is derived from your password with scrypt.
+      There is no password recovery &mdash; if you forget it, the vault cannot be opened.</p>
+
+    <label class="field">
+      <span>Vault password</span>
+      <span class="password-row">
+        <input id="password" type="password" autocomplete="current-password" maxlength="1024" placeholder="Enter password">
+        <button id="toggle-password" class="btn btn-ghost" type="button">Show</button>
+        <button id="generate-password" class="btn btn-ghost" type="button">Generate</button>
+      </span>
+    </label>
+    <div class="strength" aria-live="polite">
+      <div class="strength-track"><div id="strength-bar" class="strength-bar"></div></div>
+      <span id="strength-label">Password strength</span>
+    </div>
+    <ul id="strength-issues" class="issues"></ul>
+
+    <label class="field inline-field">
+      <span>Auto-lock after</span>
+      <select id="auto-lock-select">
+        <option value="0">Never</option>
+        <option value="1">1 minute idle</option>
+        <option value="5" selected>5 minutes idle</option>
+        <option value="15">15 minutes idle</option>
+        <option value="30">30 minutes idle</option>
+        <option value="60">60 minutes idle</option>
+      </select>
+    </label>
+
+    <div class="action-row">
+      <button id="create-btn" class="btn btn-red">Create new vault</button>
+      <button id="open-btn" class="btn btn-gold">Open existing vault</button>
+    </div>
+    <p class="hint">Creating needs a password of at least 8 characters. Keep an encrypted backup
+      (exported from inside the vault) somewhere separate from the vault file itself.</p>
+  </section>
+
+  <section id="vault-view" hidden>
+    <div class="panel vault-head">
+      <div class="vault-meta">
+        <h2 id="vault-path">Vault</h2>
+        <p id="vault-summary" class="hint"></p>
+      </div>
+      <div class="action-row wrap">
+        <button id="add-btn" class="btn btn-red">Add files</button>
+        <button id="integrity-btn" class="btn btn-ghost">Integrity check</button>
+        <button id="export-btn" class="btn btn-ghost">Export backup</button>
+        <button id="change-password-btn" class="btn btn-ghost">Change password</button>
+      </div>
+      <label class="field">
+        <span>Search files in vault</span>
+        <input id="search" type="search" placeholder="Type part of a file name" maxlength="255">
+      </label>
+      <label class="field inline-field">
+        <span>Auto-lock after</span>
+        <select id="auto-lock-select-open">
+          <option value="0">Never</option>
+          <option value="1">1 minute idle</option>
+          <option value="5">5 minutes idle</option>
+          <option value="15">15 minutes idle</option>
+          <option value="30">30 minutes idle</option>
+          <option value="60">60 minutes idle</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="panel">
+      <div id="entries" class="entries" role="list"></div>
+      <p id="entries-empty" class="hint" hidden>No files match. Add files to seal them inside the vault.</p>
+    </div>
+  </section>
+
+  <section id="guide-view" class="panel" hidden>
+    <div class="guide-head">
+      <h2>User guide</h2>
+      <button id="guide-close" class="btn btn-ghost">Back</button>
+    </div>
+    <div id="guide-body" class="guide-body"></div>
+  </section>
+</main>
+
+<div id="modal-scrim" class="scrim modal-scrim" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <h2 id="modal-title">Dialog</h2>
+    <div id="modal-body"></div>
+    <div class="action-row modal-actions">
+      <button id="modal-cancel" class="btn btn-ghost">Cancel</button>
+      <button id="modal-confirm" class="btn btn-red">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<footer class="arj-footer-bar">
+  <nav class="arj-links" aria-label="A.R.J links">
+    <a href="https://github.com/ARJ-CODEX" target="_blank" rel="noopener noreferrer" aria-label="A.R.J on GitHub" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
+    <a href="https://arj-apps.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="A.R.J apps" title="A.R.J apps"><img src="arj-home.webp" alt=""></a>
+    <a href="https://arj-donate.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="Support A.R.J" title="Support A.R.J"><img src="arj-donate.webp" alt=""></a>
+  </nav>
+  <p class="arj-copy">&copy; A.R.J</p>
+</footer>
+
+<script src="guide.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
